@@ -1,4 +1,4 @@
-# Dio Practice Project
+# Clean Architecture in Flutter — A Deep Explanation
 
 This is my learning project. I am a student, and my goal is to **understand** how a real Flutter app is built, not just to make it run.
 
@@ -614,19 +614,22 @@ These are older notes that cover the whole app quickly. They go fast, so it is f
 
 ## Table of Contents
 
-1. [What is this app?](#1-what-is-this-app)
-2. [How does a Flutter app even work?](#2-how-does-a-flutter-app-even-work)
-3. [What is Clean Architecture and WHY does it exist?](#3-what-is-clean-architecture-and-why-does-it-exist)
-4. [The three layers explained simply](#4-the-three-layers-explained-simply)
-5. [Sign Up flow — step by step](#5-sign-up-flow--step-by-step)
-6. [What is Dio?](#6-what-is-dio)
-7. [What is GetX?](#7-what-is-getx)
-8. [What is GetIt (Dependency Injection)?](#8-what-is-getit-dependency-injection)
-9. [What is GetStorage?](#9-what-is-getstorage)
-10. [The complete picture](#10-the-complete-picture)
-11. [Project folder structure](#11-project-folder-structure)
-12. [API Reference](#12-api-reference)
-13. [Quick concept summary](#13-quick-concept-summary)
+1. [The Core Idea — One Sentence](#1-the-core-idea--one-sentence)
+2. [What is Clean Architecture?](#2-what-is-clean-architecture)
+3. [Why does Clean Architecture exist?](#3-why-does-clean-architecture-exist)
+4. [The Three Layers — What each one is responsible for](#4-the-three-layers--what-each-one-is-responsible-for)
+5. [What is an Entity?](#5-what-is-an-entity)
+6. [What is a Repository?](#6-what-is-a-repository)
+7. [What is a UseCase?](#7-what-is-a-usecase)
+8. [What is a Model?](#8-what-is-a-model)
+9. [What is a DataSource?](#9-what-is-a-datasource)
+10. [What is a Controller?](#10-what-is-a-controller)
+11. [What is Dependency Injection?](#11-what-is-dependency-injection)
+12. [The Full Sign Up Flow — seeing it all together](#12-the-full-sign-up-flow--seeing-it-all-together)
+13. [What is Dio?](#13-what-is-dio)
+14. [What is GetX?](#14-what-is-getx)
+15. [Project Folder Structure](#15-project-folder-structure)
+16. [Quick Concept Summary](#16-quick-concept-summary)
 
 ---
 
@@ -825,94 +828,86 @@ USER TAPS BUTTON
 
 ### What if something goes wrong?
 
-**Email already taken:**
-```json
-{ "success": false, "error": "email already registered" }
+The error is thrown at the DataSource (the closest to the internet) and caught at the Controller (the closest to the user).
+
 ```
-The datasource throws a `ServerException("email already registered")`.
-The controller catches it and shows a red snackbar at the bottom.
+DataSource throws ServerException("email already registered")
+    ↑
+Repository does not catch it, just passes it up
+    ↑
+UseCase does not catch it, just passes it up
+    ↑
+Controller catches it:
+  Get.snackbar('Error', 'email already registered')
+```
 
-**No internet / server is off:**
-Dio throws a `DioException`.
-The datasource catches it, throws a `ServerException("Sign up failed")`.
-The controller shows a snackbar.
-
-**Passwords don't match:**
-The controller catches this *before* even calling Dio.
-Shows a snackbar: *"Passwords do not match"*.
+Each layer in the middle does **not** handle the error. It does not need to. Its job is only to pass the request down and the response up.
 
 ---
 
-## 6. What is Dio?
+## 13. What is Dio?
 
-Dio is a **Dart package** that handles talking to the internet. Think of it as a **courier service** for your app.
+**What:** Dio is a Dart package that handles HTTP requests — talking to the internet.
 
-You give Dio:
-- The **address** (URL): `http://localhost:8080/api/v1/auth/register`
-- The **method**: `POST` — means "I'm sending data, please process it"
-- The **package** (body): `{ name, email, password }`
+Think of Dio as a **postal service**. You give it: an address (URL), a method (POST/GET), and a package (request body). It delivers it and brings back whatever the server replies.
 
-Dio delivers it and brings back whatever the server says.
+### The ApiInterceptor — a customs officer
 
-### HTTP methods — what do they mean?
-
-| Method | Meaning | Real-world analogy |
-|---|---|---|
-| `GET` | Fetch data, don't change anything | Reading a menu |
-| `POST` | Send new data to create something | Placing an order |
-| `PUT` | Replace existing data completely | Returning a dish and ordering a new one |
-| `PATCH` | Update part of existing data | Asking to add extra sauce |
-| `DELETE` | Remove something | Cancelling your order |
-
-### What is the `ApiInterceptor`?
-
-An interceptor is like a **customs officer** that checks every package going out and coming in.
+Every request and response passes through `ApiInterceptor`. It runs automatically, for every single request, without you needing to call it.
 
 ```
 Your App
     │
     ▼
-ApiInterceptor (checks outgoing)
-    │  - If you have a saved token, adds:
-    │    Authorization: Bearer eyJhbGci...
-    │  - Logs: "REQUEST[POST] => /auth/register"
+ApiInterceptor (outgoing)
+    │  → Adds: "Authorization: Bearer eyJhbGci..." (your login token)
+    │  → Logs:  REQUEST[POST] => /auth/register
     ▼
-           INTERNET
+       INTERNET
     ▼
-ApiInterceptor (checks incoming)
-    │  - Logs: "RESPONSE[201] => /auth/register"
-    │  - On error: logs the error details
+ApiInterceptor (incoming)
+    │  → Logs:  RESPONSE[201] => /auth/register
     ▼
-Your App gets the response
+Your DataSource receives the response
 ```
 
-You write the token-adding logic **once** — every Dio request automatically gets it.
+You write the auth-header logic **once**. Every request gets it. This is the interceptor pattern.
 
-### What is a token?
+### HTTP Methods — what they mean
 
-When you log in or sign up, the server gives you a special string called a **JWT token** (it looks like `eyJhbGci...`). It's like a **wristband at a concert** — you show it to prove you already paid to get in.
+| Method | Meaning | Analogy |
+|--------|---------|---------|
+| `GET` | Fetch data, change nothing | Reading a notice board |
+| `POST` | Send data, create something new | Submitting a form |
+| `PUT` | Replace existing data completely | Overwriting a document |
+| `PATCH` | Update part of existing data | Correcting one line in a document |
+| `DELETE` | Remove something | Shredding a document |
 
-You send this token with every future request. The server checks it and knows who you are without you having to log in again every time.
+### What is a JWT Token?
+
+After you sign up or sign in, the server gives you a string called a **JWT token** (it looks like `eyJhbGci...`).
+
+Think of it like a **concert wristband**. You prove you paid once, get the wristband, and use it to re-enter without paying again. You send this token with every future request. The server checks it and knows who you are.
 
 ---
 
-## 7. What is GetX?
+## 14. What is GetX?
 
-GetX is a package that handles three things in this app:
+GetX handles three things in this project:
 
-### (a) State Management — making the UI react to changes
+### (a) Reactive State — the UI watches values and redraws itself
 
 ```dart
-final isLoading = false.obs;   // .obs means "watch this value"
+final isLoading = false.obs;  // .obs means "watch this"
 ```
 
-`.obs` wraps the value in a special box. When you change it:
+When you change it:
 
 ```dart
 isLoading.value = true;
 ```
 
-...every `Obx(() => ...)` widget that reads `isLoading.value` **automatically redraws itself**. You don't manually tell the UI to update — it just reacts.
+Every `Obx(() => ...)` widget that reads this value **automatically redraws**. You never call `setState()`. You never manually trigger a rebuild.
 
 ```dart
 // In sign_up_page.dart
@@ -927,15 +922,15 @@ Obx(
 ),
 ```
 
-### (b) Navigation — moving between screens
+### (b) Navigation
 
 ```dart
-Get.toNamed(Routes.signUp);       // Go to sign up page
-Get.back();                       // Go back to previous screen
-Get.offAllNamed(Routes.home);     // Go to home and clear all history
+Get.toNamed(Routes.signUp);       // Go to a screen
+Get.back();                       // Go back
+Get.offAllNamed(Routes.home);     // Go to home and clear history
 ```
 
-### (c) GetView — automatic controller wiring
+### (c) GetView — automatic controller access
 
 ```dart
 class SignUpPage extends GetView<SignUpController> {
@@ -1072,32 +1067,32 @@ Right now both answers lead to the Home screen, so the check does not change wha
 
 ---
 
-## 11. Project folder structure
+## 15. Project Folder Structure
 
 ```
 lib/
-├── core/                          # Shared infrastructure (used by all features)
+├── core/                               # Shared across all features
 │   ├── constants/
-│   │   ├── api_constants.dart     # Base URL and endpoint paths
-│   │   └── app_constants.dart     # Storage key strings
+│   │   ├── api_constants.dart          # Base URL and API endpoints
+│   │   └── app_constants.dart          # Storage key strings
 │   ├── di/
-│   │   └── injection_container.dart  # GetIt setup — the "cupboard"
+│   │   └── injection_container.dart   # GetIt setup — the "cupboard"
 │   ├── errors/
-│   │   ├── exceptions.dart        # ServerException, NetworkException, etc.
-│   │   └── failures.dart          # Failure classes (for future use)
+│   │   ├── exceptions.dart            # ServerException, NetworkException
+│   │   └── failures.dart              # Failure types (future use)
 │   ├── network/
-│   │   ├── api_interceptor.dart   # Adds auth token, logs requests
-│   │   ├── api_response.dart      # Generic { success, data, error } wrapper
-│   │   └── dio_client.dart        # Creates the Dio instance with config
+│   │   ├── api_interceptor.dart       # Adds auth token, logs requests
+│   │   ├── api_response.dart          # Generic { success, data, error } wrapper
+│   │   └── dio_client.dart            # Configures the Dio instance
 │   ├── styles/
-│   │   └── text_styles.dart       # All app text styles in one place
+│   │   └── text_styles.dart           # All text styles in one place
 │   └── utils/
-│       ├── helper_methods.dart    # Device ID, system UI, exit dialog
-│       ├── logger_util.dart       # Pretty console logging
-│       ├── post_login.dart        # Actions to run after login (future)
-│       └── ui_helpers.dart        # Spacing widgets and padding constants
+│       ├── helper_methods.dart
+│       ├── logger_util.dart
+│       ├── post_login.dart
+│       └── ui_helpers.dart
 │
-├── features/                      # One folder per feature
+├── features/                          # One folder per feature
 │   │
 │   ├── counter/                   # Practice: counter with GetX
 │   │   ├── domain/entities/counter_entity.dart
@@ -1116,151 +1111,58 @@ lib/
 │   │
 │   ├── sign_in/                   # Sign in (API call written, but no screen opens this page yet)
 │   │   ├── data/
-│   │   │   ├── datasources/auth_remote_datasource.dart
-│   │   │   ├── models/user_model.dart
-│   │   │   └── repositories/auth_repository_impl.dart
+│   │   │   ├── datasources/sign_up_remote_datasource.dart   ← HTTP happens here
+│   │   │   ├── models/auth_response_model.dart              ← parses JSON
+│   │   │   └── repositories/sign_up_repository_impl.dart   ← fulfills contract
 │   │   ├── domain/
-│   │   │   ├── entities/user_entity.dart
-│   │   │   ├── repositories/auth_repository.dart
-│   │   │   └── usecases/sign_in_usecase.dart
+│   │   │   ├── entities/auth_response_entity.dart           ← pure Dart object
+│   │   │   ├── repositories/sign_up_repository.dart         ← abstract contract
+│   │   │   └── usecases/sign_up_usecase.dart                ← one action
 │   │   └── presentation/
-│   │       ├── bindings/sign_in_binding.dart
-│   │       ├── controllers/sign_in_controller.dart
-│   │       └── pages/sign_in_page.dart
+│   │       ├── bindings/sign_up_binding.dart                ← creates controller
+│   │       ├── controllers/sign_up_controller.dart          ← state + logic
+│   │       └── pages/sign_up_page.dart                      ← the screen
 │   │
-│   ├── sign_up/                   # Sign up — FULLY IMPLEMENTED with real API
-│   │   ├── data/
-│   │   │   ├── datasources/sign_up_remote_datasource.dart  ← Dio lives here
-│   │   │   ├── models/auth_response_model.dart             ← parses JSON
-│   │   │   └── repositories/sign_up_repository_impl.dart
-│   │   ├── domain/
-│   │   │   ├── entities/auth_response_entity.dart
-│   │   │   ├── repositories/sign_up_repository.dart        ← abstract contract
-│   │   │   └── usecases/sign_up_usecase.dart
-│   │   └── presentation/
-│   │       ├── bindings/sign_up_binding.dart
-│   │       ├── controllers/sign_up_controller.dart         ← validates + saves tokens
-│   │       └── pages/sign_up_page.dart
-│   │
-│   └── welcome/                   # Static welcome screen
-│       └── presentation/pages/welcome_page.dart
-│
-├── gen/                           # Auto-generated (don't edit manually)
-│   ├── assets.gen.dart            # Type-safe asset paths
-│   ├── colors.gen.dart            # Type-safe color constants
-│   └── fonts.gen.dart             # Font family constants
-│
-├── localization/                  # English + Korean translations
-│   ├── language_files/
-│   └── presentation/
+│   ├── sign_in/                       # Same structure as sign_up
+│   ├── home/                          # Home screen with practice cards
+│   ├── counter/                       # GetX counter example
+│   └── welcome/                       # Static welcome screen
 │
 ├── routes/
-│   └── routes.dart                # All screen routes + transitions
+│   └── routes.dart                    # All named routes
 │
-├── shared/                        # Reusable across features
-│   ├── constants/app_list.dart    # The list of items shown on the home screen
-│   └── widgets/
-│       ├── custom_button.dart
-│       └── custom_elevated_button.dart
+├── shared/
+│   ├── constants/app_list.dart
+│   └── widgets/                       # Reusable widgets
 │
-├── bindings/
-│   └── controllers_binding.dart   # Initial app-level binding
-├── loading_screen.dart            # Checks login state at startup
-└── main.dart                      # App entry point
+├── bindings/controllers_binding.dart
+├── loading_screen.dart                # Checks login state at startup
+└── main.dart
 ```
 
 ---
 
-## 12. API Reference
+## 16. Quick Concept Summary
 
-The backend is a **Go server** running locally on port `8080`.
-
-### Base URL
-
-```
-http://localhost:8080/api/v1
-```
-
-> **Android emulator users:** replace `localhost` with `10.0.2.2`
-
-### Sign Up
-
-```
-POST /auth/register
-```
-
-**Request body:**
-```json
-{
-  "name": "John Doe",
-  "email": "john@example.com",
-  "password": "secret123"
-}
-```
-
-**Success response (201):**
-```json
-{
-  "success": true,
-  "data": {
-    "access_token": "eyJhbGciOiJIUzI1NiIs...",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
-    "user": {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "email": "john@example.com",
-      "name": "John Doe",
-      "role": "customer",
-      "created_at": "2026-05-12T10:00:00Z",
-      "updated_at": "2026-05-12T10:00:00Z"
-    }
-  }
-}
-```
-
-**Error response:**
-```json
-{
-  "success": false,
-  "error": "email already registered"
-}
-```
-
-| Status | Meaning |
-|---|---|
-| `201` | Account created successfully |
-| `400` | Missing fields or password too short |
-| `409` | Email already registered |
-| `500` | Server error |
-
-### Validation rules (enforced client-side too)
-
-- All fields (name, email, password) are required
-- Passwords must match
-- Password must be at least 6 characters
-
----
-
-## 13. Quick concept summary
-
-| Concept | What it is in plain English |
-|---|---|
-| **Widget** | A piece of the screen (button, text, image, empty space) |
-| **Clean Architecture** | Separating code into layers so each part has exactly one job |
-| **Entity** | A pure Dart object describing a concept — no JSON, no HTTP |
-| **UseCase** | One action the app can do (sign up, sign in, fetch products) |
-| **Repository (abstract)** | A contract/promise: "I will provide this function" |
-| **Repository (impl)** | The code that actually fulfills that promise |
-| **DataSource** | Code that talks to the internet or local database |
-| **Model** | An entity that can also read/write JSON |
-| **Dio** | The library that makes HTTP requests (like a courier service) |
-| **ApiInterceptor** | A guard that checks every request/response (adds token, logs) |
+| Concept | Plain English |
+|---------|---------------|
+| **Clean Architecture** | Separate your code into layers — each layer has one job and never mixes with others |
+| **Entity** | A pure Dart object. Describes a concept (User, Order). No JSON, no HTTP |
+| **Repository (abstract)** | A contract. A promise: "I will provide this function." Doesn't say how |
+| **Repository (impl)** | The code that fulfills the contract. Lives in the Data layer |
+| **UseCase** | One action the app can perform. One file, one job |
+| **Model** | An Entity that can also read JSON. Extends the Entity |
+| **DataSource** | The code that actually touches the internet or local storage |
+| **Controller** | Holds UI state, handles user actions, calls the UseCase |
+| **Binding** | Creates the controller when a screen opens |
+| **GetIt** | A global cupboard that stores pre-built objects (dependency injection) |
+| **Singleton** | One instance, created once, reused everywhere |
+| **Dio** | The library that makes HTTP requests |
+| **ApiInterceptor** | Runs on every request/response — adds auth headers, logs |
 | **JWT Token** | A string the server gives you to prove who you are |
 | **GetX** | Handles reactive state, navigation, and controller wiring |
-| **Obx** | A widget that auto-redraws when an `.obs` value changes |
-| **GetView** | A base class that auto-provides your controller |
-| **Binding** | A factory that creates a controller when a screen opens |
-| **GetIt** | A cupboard that stores and provides shared objects |
-| **Singleton** | One instance created once and reused forever |
-| **GetStorage** | Permanent memory on the phone (survives app restarts) |
-| **`POST`** | HTTP method meaning "create something new" |
-| **`GET`** | HTTP method meaning "fetch something, change nothing" |
+| **`.obs`** | Makes a value "watchable" — UI auto-redraws when it changes |
+| **`Obx`** | A widget that auto-redraws when an `.obs` value changes |
+| **GetStorage** | Permanent memory on the phone — survives app restarts |
+| **`POST`** | HTTP: "create something new" |
+| **`GET`** | HTTP: "fetch something, change nothing" |
