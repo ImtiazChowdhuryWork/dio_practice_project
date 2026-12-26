@@ -4,7 +4,7 @@ import 'package:dio_practice_project/core/constants/app_constants.dart';
 import 'package:dio_practice_project/core/di/injection_container.dart';
 import 'package:dio_practice_project/core/utils/helper_methods.dart';
 import 'package:dio_practice_project/core/utils/post_login.dart';
-import 'package:dio_practice_project/features/home/presentation/pages/home_page.dart';
+import 'package:dio_practice_project/features/welcome/presentation/pages/welcome_page.dart';
 import 'package:dio_practice_project/routes/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -28,7 +28,6 @@ class _LoadingState extends State<Loading> {
   Future<void> _initializeApp() async {
     initDefaultStorageValues();
     await initDeviceId();
-    await Future.delayed(const Duration(seconds: 2));
 
     final bool isLoggedIn = appData.read(kKeyAccessToken) != null;
     final bool isFirstTime = appData.read(kKeyfirstTime) ?? false;
@@ -40,7 +39,7 @@ class _LoadingState extends State<Loading> {
       await performPostLoginActions();
       Get.offAllNamed(Routes.home);
     } else {
-      Get.offAll(() => const HomePage());
+      Get.offAllNamed(Routes.signIn);
     }
 
     setState(() => _isLoading = false);
@@ -48,6 +47,6 @@ class _LoadingState extends State<Loading> {
 
   @override
   Widget build(BuildContext context) {
-    return _isLoading ? const HomePage() : const SizedBox.shrink();
+    return _isLoading ? const WelcomePage() : const SizedBox.shrink();
   }
 }

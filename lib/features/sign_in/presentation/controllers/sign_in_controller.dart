@@ -1,54 +1,40 @@
 import 'package:dio_practice_project/core/errors/exceptions.dart';
 import 'package:dio_practice_project/features/sign_in/domain/usecases/sign_in_usecase.dart';
+import 'package:dio_practice_project/routes/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class SignInController extends GetxController {
-  final SignInUseCase _signInUseCase;
+  final SignInUseCase signInUseCase;
 
-  SignInController(this._signInUseCase);
+  SignInController(this.signInUseCase);
 
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
+  // The text the user types in the two boxes
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
-  final obscurePassword = true.obs;
-  final isLoading = false.obs;
-
-  void togglePasswordVisibility() {
-    obscurePassword.value = !obscurePassword.value;
-  }
+  // true while we wait for the server (shows the spinner)
+  final RxBool isLoading = false.obs;
 
   Future<void> signIn() async {
-    final email = emailController.text.trim();
-    final password = passwordController.text.trim();
-
-    if (email.isEmpty || password.isEmpty) {
-      Get.snackbar(
-        'Error',
-        'Please fill all fields',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return;
-    }
+    isLoading.value = true;
+    bool isSuccess = false;
 
     try {
-      isLoading.value = true;
-      await _signInUseCase.execute(email: email, password: password);
-      Get.snackbar(
-        'Success',
-        'Login Successful',
-        snackPosition: SnackPosition.BOTTOM,
+      await signInUseCase(
+        email: emailController.text.trim(),
+        password: passwordController.text,
       );
+      isSuccess = true;
     } on ServerException catch (e) {
-      Get.snackbar('Error', e.message, snackPosition: SnackPosition.BOTTOM);
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        e.toString(),
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      Get.snackbar('Error', e.message);
     } finally {
       isLoading.value = false;
+    }
+
+    // Navigate last: opening Home can remove this controller from memory
+    if (isSuccess) {
+      Get.offAllNamed(Routes.home);
     }
   }
 

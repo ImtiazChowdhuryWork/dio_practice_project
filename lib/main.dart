@@ -37,6 +37,7 @@ class UtilScreenMobile extends StatelessWidget {
       designSize: const Size(440, 956),
       minTextAdapt: true,
       splitScreenMode: true,
+      ensureScreenSize: true,
       builder: (_, child) {
         return PopScope(
           canPop: false,
@@ -52,10 +53,7 @@ class UtilScreenMobile extends StatelessWidget {
               if (Get.locale != null) {
                 LanguagePreference.saveLocale(Get.locale!);
               }
-              return MediaQuery(
-                data: MediaQuery.of(context),
-                child: widget!,
-              );
+              return MediaQuery(data: MediaQuery.of(context), child: widget!);
             },
             getPages: Routes.appRoutes,
             initialBinding: ControllerBindings(),

@@ -28,7 +28,8 @@ class HomePage extends GetView<HomeController> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: AppList.learningList.length,
-              separatorBuilder: (context,index) => UIHelper.verticalSpace(10.h),
+              separatorBuilder: (context, index) =>
+                  UIHelper.verticalSpace(10.h),
               itemBuilder: (context, index) {
                 final data = AppList.learningList[index];
                 return PracticeCardWidget(

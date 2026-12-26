@@ -5,7 +5,7 @@ import 'package:dio_practice_project/core/constants/app_constants.dart';
 import 'package:dio_practice_project/core/di/injection_container.dart';
 import 'package:dio_practice_project/core/styles/text_styles.dart';
 import 'package:dio_practice_project/gen/colors.gen.dart';
-import 'package:dio_practice_project/shared/widgets/custom_button.dart';
+import 'package:dio_practice_project/shared/widgets/custom_elevated_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -45,17 +45,17 @@ void showMaterialDialog(BuildContext context) {
         style: TextFontStyle.headline12w500cfefefeStylePoppins,
       ),
       actions: <Widget>[
-        CustomButton(
-          text: 'No',
+        CustomElevatedButton(
+          buttonTitle: 'No',
           onTap: () => Navigator.of(context).pop(false),
-          height: 30.sp,
-          minWidth: .3.sw,
+          buttonHeight: 30.sp,
+          buttonWidth: .3.sw,
           borderRadius: 30.r,
-          color: AppColors.cF0F0F0,
+          buttonColor: AppColors.cF0F0F0,
           textStyle: TextFontStyle.headline12w500cfefefeStylePoppins,
         ),
-        CustomButton(
-          text: 'Yes',
+        CustomElevatedButton(
+          buttonTitle: 'Yes',
           onTap: () {
             if (Platform.isAndroid) {
               SystemNavigator.pop();
@@ -63,10 +63,10 @@ void showMaterialDialog(BuildContext context) {
               exit(0);
             }
           },
-          height: 30.sp,
-          minWidth: .3.sw,
+          buttonHeight: 30.sp,
+          buttonWidth: .3.sw,
           borderRadius: 30.r,
-          color: AppColors.cb20000,
+          buttonColor: AppColors.cb20000,
           textStyle: TextFontStyle.headline12w500cfefefeStylePoppins,
         ),
       ],

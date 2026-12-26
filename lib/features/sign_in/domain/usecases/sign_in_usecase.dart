@@ -2,14 +2,14 @@ import 'package:dio_practice_project/features/sign_in/domain/entities/user_entit
 import 'package:dio_practice_project/features/sign_in/domain/repositories/auth_repository.dart';
 
 class SignInUseCase {
-  final AuthRepository _repository;
+  final AuthRepository repository;
 
-  SignInUseCase(this._repository);
+  SignInUseCase({required this.repository});
 
-  Future<UserEntity> execute({
+  Future<UserEntity> call({
     required String email,
     required String password,
   }) {
-    return _repository.signIn(email: email, password: password);
+    return repository.signIn(email: email, password: password);
   }
 }
