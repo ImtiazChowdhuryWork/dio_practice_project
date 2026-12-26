@@ -1,148 +1,119 @@
+import 'package:dio_practice_project/core/styles/text_styles.dart';
+import 'package:dio_practice_project/core/utils/ui_helpers.dart';
 import 'package:dio_practice_project/features/sign_in/presentation/controllers/sign_in_controller.dart';
+import 'package:dio_practice_project/gen/colors.gen.dart';
+import 'package:dio_practice_project/routes/routes.dart';
+import 'package:dio_practice_project/shared/widgets/custom_elevated_button.dart';
+import 'package:dio_practice_project/shared/widgets/custom_text_form_field.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-class SignInPage extends GetView<SignInController> {
+class SignInPage extends StatelessWidget {
   const SignInPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Ask GetX for the controller that the binding built
+    final controller = Get.find<SignInController>();
+
     return Scaffold(
-      backgroundColor: const Color(0xffF5F7FA),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 50),
+              UIHelper.verticalSpace(40),
 
+              // Logo badge
               Center(
                 child: Container(
-                  height: 90,
-                  width: 90,
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
-                    color: Colors.blue,
-                    borderRadius: BorderRadius.circular(24),
+                    color: AppColors.cb20000.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.lock_outline,
-                    color: Colors.white,
-                    size: 45,
-                  ),
+                  child: Icon(Icons.task_alt, size: 36, color: AppColors.cb20000),
                 ),
               ),
+              UIHelper.verticalSpace(24),
 
-              const SizedBox(height: 40),
-
-              const Text(
-                'Welcome Back',
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+              // Title and subtitle
+              Text(
+                'Welcome back',
+                style: TextFontStyle.headline28w500c000000StylePoppins,
               ),
-
-              const SizedBox(height: 10),
-
-              const Text(
-                'Sign in to continue',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+              UIHelper.verticalSpace(8),
+              Text(
+                'Sign in to continue to your tasks',
+                style: TextFontStyle.headline14w400c999999StylePoppins,
               ),
+              UIHelper.verticalSpace(32),
 
-              const SizedBox(height: 40),
-
-              const Text(
-                'Email',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-
-              const SizedBox(height: 10),
-
-              TextFormField(
+              // Fields: the controller holds the text the user types
+              CustomTextFormField(
+                labelText: 'Email',
+                prefixIcon: Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
                 controller: controller.emailController,
-                decoration: InputDecoration(
-                  hintText: 'Enter your email',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
+              ),
+              UIHelper.verticalSpace(16),
+              CustomTextFormField(
+                labelText: 'Password',
+                prefixIcon: Icons.lock_outline,
+                obscureText: true,
+                controller: controller.passwordController,
               ),
 
-              const SizedBox(height: 24),
-
-              const Text(
-                'Password',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-
-              const SizedBox(height: 10),
-
-              Obx(
-                () => TextFormField(
-                  controller: controller.passwordController,
-                  obscureText: controller.obscurePassword.value,
-                  decoration: InputDecoration(
-                    hintText: 'Enter your password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      onPressed: controller.togglePasswordVisibility,
-                      icon: Icon(
-                        controller.obscurePassword.value
-                            ? Icons.visibility_off
-                            : Icons.visibility,
-                      ),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
+              // Forgot password link
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () {},
-                  child: const Text('Forgot Password?'),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              Obx(
-                () => SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: controller.isLoading.value
-                        ? null
-                        : controller.signIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: controller.isLoading.value
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Sign In',
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                  child: Text(
+                    'Forgot password?',
+                    style: TextFontStyle.headline14w400cb20000StylePoppins,
                   ),
                 ),
               ),
+              UIHelper.verticalSpace(16),
+
+              // Main button: shows the spinner while the controller is busy
+              Obx(
+                () => CustomElevatedButton(
+                  buttonTitle: 'Sign In',
+                  buttonHeight: 56,
+                  buttonWidth: double.infinity,
+                  buttonColor: AppColors.cb20000,
+                  isLoading: controller.isLoading.value,
+                  isDisabled: controller.isLoading.value,
+                  onTap: () => controller.signIn(),
+                ),
+              ),
+              UIHelper.verticalSpace(24),
+
+              // Footer link
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Don't have an account?",
+                      style: TextFontStyle.headline14w400c999999StylePoppins,
+                    ),
+                    TextButton(
+                      onPressed: () => Get.toNamed(Routes.signUp),
+                      child: Text(
+                        'Sign up',
+                        style: TextFontStyle.headline16w500cb20000StylePoppins,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              UIHelper.verticalSpace(24),
             ],
           ),
         ),

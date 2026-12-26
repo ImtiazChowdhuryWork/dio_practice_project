@@ -1,12 +1,12 @@
 class ApiConstants {
   ApiConstants._();
 
-  // iOS simulator: localhost works directly.
-  // Android emulator: use http://10.0.2.2:8080/api/v1
-  static const String baseUrl = 'http://localhost:8080/api/v1';
+  // The practice Go server (port 8081).
+  // The phone reaches it through: adb reverse tcp:8081 tcp:8081
+  static const String baseUrl = 'http://localhost:8081/api';
 
-  // Auth endpoints
-  static const String signUp = '/auth/register';
-  static const String signIn = '/auth/login';
-  static const String refresh = '/auth/refresh';
+  // Auth endpoints (paths added after baseUrl)
+  static const String signUp = '/signup';
+  static const String signIn = '/login';
+  static const String refresh = '/refresh';
 }
